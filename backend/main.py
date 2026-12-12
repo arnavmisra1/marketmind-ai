@@ -8,6 +8,10 @@ from market import (
     get_summary,
     NIFTY_STOCKS,
 )
+from indicators import get_analysis
+from compare import get_compare
+from sentiment import get_sentiment
+from predict import get_prediction
 
 app = FastAPI(title="MarketMind AI")
 
@@ -22,6 +26,10 @@ CACHE_SECONDS = 60
 _snapshot_cache = {"data": None, "time": 0}
 _indices_cache = {"data": None, "time": 0}
 _history_cache = {}
+_analysis_cache = {}
+_compare_cache = {}
+_sentiment_cache = {}
+_predict_cache = {}
 
 
 def cached_snapshot():
@@ -81,3 +89,72 @@ def history(symbol: str, period: str = "3mo"):
     if entry is None or time.time() - entry["time"] > 300:
         _history_cache[key] = {"data": get_history(symbol, period), "time": time.time()}
     return _history_cache[key]["data"]
+
+
+@app.get("/api/analysis/{symbol}")
+def analysis(symbol: str):
+    symbol = symbol.upper()
+    if symbol not in NIFTY_STOCKS:
+        raise HTTPException(status_code=404, detail="Unknown symbol")
+
+    entry = _analysis_cache.get(symbol)
+    if entry is None or time.time() - entry["time"] > 300:
+        result = get_analysis(symbol)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Not enough data")
+        _analysis_cache[symbol] = {"data": result, "time": time.time()}
+    return _analysis_cache[symbol]["data"]
+
+
+@app.get("/api/compare")
+def compare(a: str, b: str, period: str = "6mo"):
+    a, b = a.upper(), b.upper()
+    if a not in NIFTY_STOCKS or b not in NIFTY_STOCKS:
+        raise HTTPException(status_code=404, detail="Unknown symbol")
+    if a == b:
+        raise HTTPException(status_code=400, detail="Choose two different stocks")
+
+    key = (a, b, period)
+    entry = _compare_cache.get(key)
+    if entry is None or time.time() - entry["time"] > 300:
+        result = get_compare(a, b, period)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Not enough data")
+        _compare_cache[key] = {"data": result, "time": time.time()}
+    return _compare_cache[key]["data"]
+
+
+@app.get("/api/sentiment/{symbol}")
+def sentiment(symbol: str):
+    symbol = symbol.upper()
+    if symbol not in NIFTY_STOCKS:
+        raise HTTPException(status_code=404, detail="Unknown symbol")
+
+    entry = _sentiment_cache.get(symbol)
+    if entry is None or time.time() - entry["time"] > 600:
+        try:
+            result = get_sentiment(symbol)
+        except Exception as e:
+            print(f"Sentiment error for {symbol}: {e}")
+            raise HTTPException(status_code=502, detail="Could not fetch or score news")
+        _sentiment_cache[symbol] = {"data": result, "time": time.time()}
+    return _sentiment_cache[symbol]["data"]
+
+
+@app.get("/api/predict/{symbol}")
+def predict(symbol: str):
+    symbol = symbol.upper()
+    if symbol not in NIFTY_STOCKS:
+        raise HTTPException(status_code=404, detail="Unknown symbol")
+
+    entry = _predict_cache.get(symbol)
+    if entry is None or time.time() - entry["time"] > 3600:  # cache 1 hour
+        try:
+            result = get_prediction(symbol)
+        except Exception as e:
+            print(f"Prediction error for {symbol}: {e}")
+            raise HTTPException(status_code=502, detail="Could not build prediction")
+        if result is None:
+            raise HTTPException(status_code=404, detail="Not enough data")
+        _predict_cache[symbol] = {"data": result, "time": time.time()}
+    return _predict_cache[symbol]["data"]

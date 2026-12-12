@@ -10,6 +10,10 @@ import {
   Legend,
 } from "recharts";
 import "./App.css";
+import AnalysisPanel from "./AnalysisPanel";
+import ComparePanel from "./ComparePanel";
+import SentimentPanel from "./SentimentPanel";
+import PredictionPanel from "./PredictionPanel";
 
 const API = "http://127.0.0.1:8000";
 const PERIODS = ["1mo", "3mo", "6mo", "1y"];
@@ -284,6 +288,10 @@ export default function App() {
       </section>
 
       <StockChart symbol={selected} symbols={symbols} onSelect={setSelected} />
+      <AnalysisPanel symbol={selected} />
+      <ComparePanel symbols={symbols} />
+      <SentimentPanel symbol={selected} />
+      <PredictionPanel symbol={selected} />
     </div>
   );
 }

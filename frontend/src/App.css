@@ -228,3 +228,174 @@ th {
   padding: 8px 0;
   border-bottom: 1px solid #2a3340;
 }
+
+.analysis {
+  margin-top: 16px;
+}
+
+.analysis h3 {
+  margin: 20px 0 8px;
+  font-size: 16px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.stat {
+  background: #232c38;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.reasons {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+
+.disclaimer {
+  margin-top: 16px;
+}
+
+.compare {
+  margin-top: 16px;
+}
+
+.compare h3 {
+  margin: 20px 0 8px;
+  font-size: 16px;
+}
+
+.sentiment {
+  margin-top: 16px;
+}
+
+.meter {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  margin-top: 16px;
+  background: linear-gradient(to right, #f85149, #6e7681, #3fb950);
+}
+
+.marker {
+  position: absolute;
+  top: -4px;
+  width: 4px;
+  height: 18px;
+  background: #e6e8ea;
+  border-radius: 2px;
+  transform: translateX(-50%);
+}
+
+.meter-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #8b949e;
+  margin: 6px 0 10px;
+}
+
+.headlines {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+}
+
+.headlines li {
+  display: flex;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #2a3340;
+}
+
+.headlines a {
+  color: #e6e8ea;
+  text-decoration: none;
+}
+
+.headlines a:hover {
+  text-decoration: underline;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-top: 6px;
+  background: #6e7681;
+}
+
+.dot.positive {
+  background: #3fb950;
+}
+
+.dot.negative {
+  background: #f85149;
+}
+
+.prediction {
+  margin-top: 16px;
+}
+
+.prediction h3 {
+  margin: 22px 0 8px;
+  font-size: 16px;
+}
+
+.warning {
+  background: #2d2a1a;
+  border: 1px solid #d29922;
+  color: #e3b341;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+
+.verdict {
+  margin-top: 12px;
+  padding: 12px;
+  background: #232c38;
+  border-radius: 8px;
+  line-height: 1.5;
+}
+
+.importance {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.importance li {
+  display: grid;
+  grid-template-columns: 220px 1fr 50px;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.bar-wrap {
+  background: #2a3340;
+  border-radius: 4px;
+  height: 8px;
+}
+
+.bar {
+  background: #58a6ff;
+  height: 8px;
+  border-radius: 4px;
+}
