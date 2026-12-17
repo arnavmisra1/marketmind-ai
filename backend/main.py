@@ -12,6 +12,9 @@ from indicators import get_analysis
 from compare import get_compare
 from sentiment import get_sentiment
 from predict import get_prediction
+from advisor import get_advice, RISK_PROFILES
+from scanner import get_scan
+from allocator import allocate
 
 app = FastAPI(title="MarketMind AI")
 
@@ -22,28 +25,30 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-CACHE_SECONDS = 60
-_snapshot_cache = {"data": None, "time": 0}
-_indices_cache = {"data": None, "time": 0}
-_history_cache = {}
-_analysis_cache = {}
-_compare_cache = {}
-_sentiment_cache = {}
-_predict_cache = {}
+_cache = {}
+
+
+def cached(key, ttl, fn, *args):
+    """Return a cached result if it is fresh, otherwise compute and store it."""
+    entry = _cache.get(key)
+    if entry is None or time.time() - entry["time"] > ttl:
+        _cache[key] = {"data": fn(*args), "time": time.time()}
+    return _cache[key]["data"]
+
+
+def check_symbol(symbol: str) -> str:
+    symbol = symbol.upper()
+    if symbol not in NIFTY_STOCKS:
+        raise HTTPException(status_code=404, detail="Unknown symbol")
+    return symbol
 
 
 def cached_snapshot():
-    if _snapshot_cache["data"] is None or time.time() - _snapshot_cache["time"] > CACHE_SECONDS:
-        _snapshot_cache["data"] = get_market_snapshot()
-        _snapshot_cache["time"] = time.time()
-    return _snapshot_cache["data"]
+    return cached("snapshot", 60, get_market_snapshot)
 
 
 def cached_indices():
-    if _indices_cache["data"] is None or time.time() - _indices_cache["time"] > CACHE_SECONDS:
-        _indices_cache["data"] = get_indices()
-        _indices_cache["time"] = time.time()
-    return _indices_cache["data"]
+    return cached("indices", 60, get_indices)
 
 
 @app.get("/")
@@ -53,8 +58,7 @@ def home():
 
 @app.get("/api/snapshot")
 def snapshot():
-    df = cached_snapshot()
-    return df.to_dict(orient="records")
+    return cached_snapshot().to_dict(orient="records")
 
 
 @app.get("/api/movers")
@@ -80,81 +84,112 @@ def summary():
 
 @app.get("/api/history/{symbol}")
 def history(symbol: str, period: str = "3mo"):
-    symbol = symbol.upper()
-    if symbol not in NIFTY_STOCKS:
-        raise HTTPException(status_code=404, detail="Unknown symbol")
-
-    key = (symbol, period)
-    entry = _history_cache.get(key)
-    if entry is None or time.time() - entry["time"] > 300:
-        _history_cache[key] = {"data": get_history(symbol, period), "time": time.time()}
-    return _history_cache[key]["data"]
+    symbol = check_symbol(symbol)
+    return cached(("history", symbol, period), 300, get_history, symbol, period)
 
 
 @app.get("/api/analysis/{symbol}")
 def analysis(symbol: str):
-    symbol = symbol.upper()
-    if symbol not in NIFTY_STOCKS:
-        raise HTTPException(status_code=404, detail="Unknown symbol")
-
-    entry = _analysis_cache.get(symbol)
-    if entry is None or time.time() - entry["time"] > 300:
-        result = get_analysis(symbol)
-        if result is None:
-            raise HTTPException(status_code=404, detail="Not enough data")
-        _analysis_cache[symbol] = {"data": result, "time": time.time()}
-    return _analysis_cache[symbol]["data"]
+    symbol = check_symbol(symbol)
+    result = cached(("analysis", symbol), 300, get_analysis, symbol)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Not enough data")
+    return result
 
 
 @app.get("/api/compare")
 def compare(a: str, b: str, period: str = "6mo"):
-    a, b = a.upper(), b.upper()
-    if a not in NIFTY_STOCKS or b not in NIFTY_STOCKS:
-        raise HTTPException(status_code=404, detail="Unknown symbol")
+    a, b = check_symbol(a), check_symbol(b)
     if a == b:
         raise HTTPException(status_code=400, detail="Choose two different stocks")
-
-    key = (a, b, period)
-    entry = _compare_cache.get(key)
-    if entry is None or time.time() - entry["time"] > 300:
-        result = get_compare(a, b, period)
-        if result is None:
-            raise HTTPException(status_code=404, detail="Not enough data")
-        _compare_cache[key] = {"data": result, "time": time.time()}
-    return _compare_cache[key]["data"]
+    result = cached(("compare", a, b, period), 300, get_compare, a, b, period)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Not enough data")
+    return result
 
 
 @app.get("/api/sentiment/{symbol}")
 def sentiment(symbol: str):
-    symbol = symbol.upper()
-    if symbol not in NIFTY_STOCKS:
-        raise HTTPException(status_code=404, detail="Unknown symbol")
-
-    entry = _sentiment_cache.get(symbol)
-    if entry is None or time.time() - entry["time"] > 600:
-        try:
-            result = get_sentiment(symbol)
-        except Exception as e:
-            print(f"Sentiment error for {symbol}: {e}")
-            raise HTTPException(status_code=502, detail="Could not fetch or score news")
-        _sentiment_cache[symbol] = {"data": result, "time": time.time()}
-    return _sentiment_cache[symbol]["data"]
+    symbol = check_symbol(symbol)
+    try:
+        return cached(("sentiment", symbol), 600, get_sentiment, symbol)
+    except Exception as e:
+        print(f"Sentiment error for {symbol}: {e}")
+        raise HTTPException(status_code=502, detail="Could not fetch or score news")
 
 
 @app.get("/api/predict/{symbol}")
 def predict(symbol: str):
-    symbol = symbol.upper()
-    if symbol not in NIFTY_STOCKS:
-        raise HTTPException(status_code=404, detail="Unknown symbol")
+    symbol = check_symbol(symbol)
+    try:
+        result = cached(("predict", symbol), 3600, get_prediction, symbol)
+    except Exception as e:
+        print(f"Prediction error for {symbol}: {e}")
+        raise HTTPException(status_code=502, detail="Could not build prediction")
+    if result is None:
+        raise HTTPException(status_code=404, detail="Not enough data")
+    return result
 
-    entry = _predict_cache.get(symbol)
-    if entry is None or time.time() - entry["time"] > 3600:  # cache 1 hour
-        try:
-            result = get_prediction(symbol)
-        except Exception as e:
-            print(f"Prediction error for {symbol}: {e}")
-            raise HTTPException(status_code=502, detail="Could not build prediction")
-        if result is None:
-            raise HTTPException(status_code=404, detail="Not enough data")
-        _predict_cache[symbol] = {"data": result, "time": time.time()}
-    return _predict_cache[symbol]["data"]
+
+@app.get("/api/advisor/{symbol}")
+def advisor(symbol: str, budget: float = 100000, risk: str = "medium"):
+    symbol = check_symbol(symbol)
+    if risk not in RISK_PROFILES:
+        raise HTTPException(status_code=400, detail="risk must be low, medium or high")
+    if budget < 1000:
+        raise HTTPException(status_code=400, detail="budget must be at least 1000")
+
+    analysis_data = cached(("analysis", symbol), 300, get_analysis, symbol)
+    if analysis_data is None:
+        raise HTTPException(status_code=404, detail="Not enough data")
+
+    # Sentiment and prediction are optional: if either fails, the advisor
+    # still works with the signals it has.
+    try:
+        sentiment_data = cached(("sentiment", symbol), 600, get_sentiment, symbol)
+    except Exception as e:
+        print(f"Advisor: sentiment unavailable for {symbol}: {e}")
+        sentiment_data = None
+
+    try:
+        prediction_data = cached(("predict", symbol), 3600, get_prediction, symbol)
+    except Exception as e:
+        print(f"Advisor: prediction unavailable for {symbol}: {e}")
+        prediction_data = None
+
+    return get_advice(
+        symbol, analysis_data, sentiment_data, prediction_data, budget, risk
+    )
+
+@app.get("/api/scan")
+def scan():
+    try:
+        result = cached("scan", 600, get_scan)  # cache 10 minutes
+    except Exception as e:
+        print(f"Scan error: {e}")
+        raise HTTPException(status_code=502, detail="Could not run the scan")
+    if result is None:
+        raise HTTPException(status_code=404, detail="No data")
+    return result
+
+@app.get("/api/allocate")
+def allocate_portfolio(budget: float = 100000, risk: str = "medium", symbols: str = ""):
+    if risk not in RISK_PROFILES:
+        raise HTTPException(status_code=400, detail="risk must be low, medium or high")
+    if budget < 10000:
+        raise HTTPException(status_code=400, detail="budget must be at least 10000")
+
+    try:
+        scan_data = cached("scan", 600, get_scan)
+    except Exception as e:
+        print(f"Allocator: scan failed: {e}")
+        raise HTTPException(status_code=502, detail="Could not run the scan")
+    if scan_data is None:
+        raise HTTPException(status_code=404, detail="No data")
+
+    custom = [s for s in symbols.split(",") if s.strip()] or None
+    try:
+        return allocate(scan_data, budget, risk, custom)
+    except Exception as e:
+        print(f"Allocator error: {e}")
+        raise HTTPException(status_code=502, detail="Could not build the allocation")

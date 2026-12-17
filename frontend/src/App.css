@@ -399,3 +399,196 @@ th {
   height: 8px;
   border-radius: 4px;
 }
+
+.advisor {
+  margin-top: 16px;
+}
+
+.advisor h3 {
+  margin: 22px 0 8px;
+  font-size: 16px;
+}
+
+.rec-badge {
+  font-size: 15px;
+}
+
+.advisor-form {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.advisor-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #8b949e;
+}
+
+.advisor-form input,
+.advisor-form select {
+  background: #232c38;
+  color: #e6e8ea;
+  border: 1px solid #2a3340;
+  border-radius: 6px;
+  padding: 8px 10px;
+  width: 160px;
+}
+
+.run-btn {
+  background: #1f6feb;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 9px 16px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.run-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+tr.muted td {
+  color: #6e7681;
+}
+
+.reasoning {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.reasoning li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid #2a3340;
+  line-height: 1.5;
+}
+
+.tag {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-top: 3px;
+  min-width: 70px;
+  text-align: center;
+}
+
+.tag.fact {
+  background: #10243d;
+  color: #58a6ff;
+}
+
+.tag.model {
+  background: #2a1f3d;
+  color: #a371f7;
+}
+
+.tag.assumption {
+  background: #2d2a1a;
+  color: #d29922;
+}
+
+.tag.rule {
+  background: #3d1f1f;
+  color: #f85149;
+}
+
+.position-box {
+  background: #232c38;
+  border-radius: 8px;
+  padding: 14px;
+  line-height: 1.6;
+}
+
+.scanner {
+  margin-bottom: 24px;
+}
+
+.scanner h3 {
+  margin: 20px 0 6px;
+  font-size: 16px;
+}
+
+.scan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 24px;
+}
+
+.alerts {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.alerts li {
+  padding: 8px 6px;
+  border-bottom: 1px solid #2a3340;
+}
+
+.alerts li:hover {
+  background: #232c38;
+}
+
+.badge.small {
+  padding: 1px 10px;
+  font-size: 12px;
+}
+
+.table-scroll {
+  max-height: 420px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+
+#root {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+header h1 {
+  font-size: 32px;
+  line-height: 1.2;
+  margin: 0 0 4px;
+}
+
+.summary-grid h3 {
+  text-align: left;
+}
+
+.allocator {
+  margin-bottom: 24px;
+}
+
+.allocator h3 {
+  margin: 22px 0 8px;
+  font-size: 16px;
+}
+
+.wrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wrow .bar-wrap {
+  flex: 1;
+  min-width: 60px;
+}
+
+.sector-list li {
+  grid-template-columns: 160px 1fr 60px;
+}

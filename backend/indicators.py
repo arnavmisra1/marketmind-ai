@@ -39,25 +39,32 @@ def compute_indicators(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def get_analysis(symbol: str):
-    df = yf.Ticker(f"{symbol}.NS").history(period="1y").dropna()
+def analyse_df(symbol: str, df: pd.DataFrame, include_series: bool = True):
+    """Full technical analysis of one stock from a daily OHLCV DataFrame."""
     if len(df) < 60:
         return None
 
-    df = compute_indicators(df)
+    df = compute_indicators(df.copy())
     last = df.iloc[-1]
     close = float(last["Close"])
+    prev_close = float(df["Close"].iloc[-2])
+    change_pct = (close / prev_close - 1) * 100
 
-    # Annualised volatility from the last 30 daily returns
+    # Annualised volatility from the last 60 daily returns. The median
+    # absolute deviation is used so a single huge day does not distort it.
     returns = df["Close"].pct_change().dropna()
     recent = returns.tail(60)
     mad = (recent - recent.median()).abs().median()
     volatility = float(1.4826 * mad * np.sqrt(252) * 100)
     risk_score = int(min(10, max(1, round(volatility / 4))))
 
-    # Simple support / resistance: lowest low and highest high of last 60 days
+    # Support / resistance: lowest low and highest high of the last 60 days
     support = float(df["Low"].tail(60).min())
     resistance = float(df["High"].tail(60).max())
+
+    # Volume compared with the previous 20 days
+    avg_volume = float(df["Volume"].iloc[-21:-1].mean())
+    volume_ratio = float(last["Volume"]) / avg_volume if avg_volume > 0 else None
 
     # Rule-based signal: each rule votes +1 (bullish) or -1 (bearish)
     score = 0
@@ -74,7 +81,10 @@ def get_analysis(symbol: str):
         else:
             reasons.append(f"RSI is {rsi:.0f}, in the neutral zone.")
 
+    dist_sma50_pct = None
+    sma20_above_sma50 = False
     if pd.notna(last["sma50"]):
+        dist_sma50_pct = (close / float(last["sma50"]) - 1) * 100
         if close > last["sma50"]:
             score += 1
             reasons.append("Price is above its 50-day average (medium-term uptrend).")
@@ -82,14 +92,16 @@ def get_analysis(symbol: str):
             score -= 1
             reasons.append("Price is below its 50-day average (medium-term downtrend).")
 
-        if last["sma20"] > last["sma50"]:
+        sma20_above_sma50 = bool(last["sma20"] > last["sma50"])
+        if sma20_above_sma50:
             score += 1
             reasons.append("20-day average is above the 50-day average (positive momentum).")
         else:
             score -= 1
             reasons.append("20-day average is below the 50-day average (negative momentum).")
 
-    if last["macd"] > last["macd_signal"]:
+    macd_bullish = bool(last["macd"] > last["macd_signal"])
+    if macd_bullish:
         score += 1
         reasons.append("MACD is above its signal line (bullish crossover state).")
     else:
@@ -104,25 +116,27 @@ def get_analysis(symbol: str):
         trend = "Neutral"
 
     # Data for the charts: last 90 trading days
-    tail = df.tail(90)
     series = []
-    for date, row in tail.iterrows():
-        series.append({
-            "date": date.strftime("%Y-%m-%d"),
-            "close": r(row["Close"]),
-            "sma20": r(row["sma20"]),
-            "sma50": r(row["sma50"]),
-            "rsi": r(row["rsi"]),
-            "macd": r(row["macd"]),
-            "macd_signal": r(row["macd_signal"]),
-            "macd_hist": r(row["macd_hist"]),
-            "bb_upper": r(row["bb_upper"]),
-            "bb_lower": r(row["bb_lower"]),
-        })
+    if include_series:
+        for date, row in df.tail(90).iterrows():
+            series.append({
+                "date": date.strftime("%Y-%m-%d"),
+                "close": r(row["Close"]),
+                "sma20": r(row["sma20"]),
+                "sma50": r(row["sma50"]),
+                "rsi": r(row["rsi"]),
+                "macd": r(row["macd"]),
+                "macd_signal": r(row["macd_signal"]),
+                "macd_hist": r(row["macd_hist"]),
+                "bb_upper": r(row["bb_upper"]),
+                "bb_lower": r(row["bb_lower"]),
+            })
 
     return {
         "symbol": symbol,
+        "as_of": df.index[-1].strftime("%d %b %Y"),
         "close": r(close),
+        "change_pct": r(change_pct),
         "trend": trend,
         "score": score,
         "reasons": reasons,
@@ -131,5 +145,14 @@ def get_analysis(symbol: str):
         "risk_score": risk_score,
         "support": r(support),
         "resistance": r(resistance),
+        "volume_ratio": r(volume_ratio) if volume_ratio is not None else None,
+        "dist_sma50_pct": r(dist_sma50_pct) if dist_sma50_pct is not None else None,
+        "sma20_above_sma50": sma20_above_sma50,
+        "macd_bullish": macd_bullish,
         "series": series,
     }
+
+
+def get_analysis(symbol: str):
+    df = yf.Ticker(f"{symbol}.NS").history(period="1y").dropna()
+    return analyse_df(symbol, df)

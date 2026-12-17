@@ -10,10 +10,13 @@ import {
   Legend,
 } from "recharts";
 import "./App.css";
+import ScannerPanel from "./ScannerPanel";
+import AdvisorPanel from "./AdvisorPanel";
 import AnalysisPanel from "./AnalysisPanel";
-import ComparePanel from "./ComparePanel";
 import SentimentPanel from "./SentimentPanel";
 import PredictionPanel from "./PredictionPanel";
+import ComparePanel from "./ComparePanel";
+import AllocatorPanel from "./AllocatorPanel";
 
 const API = "http://127.0.0.1:8000";
 const PERIODS = ["1mo", "3mo", "6mo", "1y"];
@@ -271,6 +274,9 @@ export default function App() {
       </section>
 
       <SummaryPanel summary={summary} />
+      <ScannerPanel onSelect={setSelected} />
+            <ScannerPanel onSelect={setSelected} />
+      <AllocatorPanel onSelect={setSelected} />
 
       <section className="tables">
         <MoversTable
@@ -288,10 +294,11 @@ export default function App() {
       </section>
 
       <StockChart symbol={selected} symbols={symbols} onSelect={setSelected} />
+      <AdvisorPanel symbol={selected} />
       <AnalysisPanel symbol={selected} />
-      <ComparePanel symbols={symbols} />
       <SentimentPanel symbol={selected} />
       <PredictionPanel symbol={selected} />
+      <ComparePanel symbols={symbols} />
     </div>
   );
 }
